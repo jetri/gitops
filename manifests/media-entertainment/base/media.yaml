@@ -4,7 +4,7 @@ kind: PersistentVolume
 metadata:
   name: pv-nfs-media
   labels:
-    app: plex
+    app: media
 spec:
   storageClassName: "freenas-nfs-manual-csi"
   capacity:
@@ -34,7 +34,7 @@ metadata:
   name: pvc-nfs-media
   namespace: media
   labels:
-    app: plex
+    app: media
 spec:
   storageClassName: freenas-nfs-manual-csi
   accessModes:
@@ -43,32 +43,3 @@ spec:
     requests:
       storage: 500Gi
   volumeName: pv-nfs-media
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

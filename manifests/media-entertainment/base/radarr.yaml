@@ -51,7 +51,7 @@ metadata:
     app: radarr
 spec:
   revisionHistoryLimit: 3
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -79,9 +79,11 @@ spec:
               memory: "512Mi"
           env:
             - name: PUID
-              value: "1000"
+              value: "2000"
             - name: PGID
               value: "2000"
+            - name: UMASK
+              value: "002"
             - name: "TZ"
               value: "Asia/Singapore"
           ports:
@@ -117,16 +119,11 @@ spec:
             timeoutSeconds: 1
             periodSeconds: 5
           volumeMounts:
-            - name: downloads
-              mountPath: /data
             - name: media
-              mountPath: /data/media
+              mountPath: /data
             - name: radarr-config
               mountPath: /config
       volumes:
-        - name: downloads
-          persistentVolumeClaim:
-            claimName: pvc-nfs-downloads
         - name: media
           persistentVolumeClaim:
             claimName: pvc-nfs-media

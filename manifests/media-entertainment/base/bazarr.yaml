@@ -51,7 +51,7 @@ metadata:
     app: bazarr
 spec:
   revisionHistoryLimit: 3
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -79,9 +79,11 @@ spec:
               cpu: "500m"
           env:
             - name: PUID
-              value: "1000"
+              value: "2000"
             - name: PGID
               value: "2000"
+            - name: UMASK
+              value: "002"
             - name: "TZ"
               value: "Asia/Singapore"
           ports:
@@ -111,7 +113,7 @@ spec:
             periodSeconds: 5
           volumeMounts:
             - name: media
-              mountPath: /data/media
+              mountPath: /data
             - name: bazarr-config
               mountPath: /config
       volumes:

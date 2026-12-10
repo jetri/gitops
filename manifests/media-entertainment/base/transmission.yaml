@@ -25,51 +25,6 @@ spec:
       provisioner_driver: node-manual
 
 ---
-kind: PersistentVolume
-apiVersion: v1
-metadata:
-  name: pv-nfs-downloads
-  labels:
-    app: transmission
-spec:
-  storageClassName: "freenas-nfs-manual-csi"
-  capacity:
-    storage: 200Gi
-  accessModes:
-    - ReadWriteMany
-  persistentVolumeReclaimPolicy: Retain
-  mountOptions:
-    - nfsvers=4
-    - nolock
-    - noatime
-  csi:
-    driver: org.democratic-csi.node-manual
-    readOnly: false
-    fsType: nfs
-    volumeHandle: pv-nfs-downloads
-    volumeAttributes:
-      server: 10.10.30.43
-      share: /mnt/home-lab/containers/transmission
-      node_attach_driver: nfs
-      provisioner_driver: node-manual
-
----
-kind: PersistentVolumeClaim
-apiVersion: v1
-metadata:
-  name: pvc-nfs-downloads
-  labels:
-    app: transmission
-spec:
-  storageClassName: freenas-nfs-manual-csi
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 200Gi
-  volumeName: pv-nfs-downloads
-
----
 kind: PersistentVolumeClaim
 apiVersion: v1
 metadata:
@@ -134,15 +89,16 @@ data:
   # OPENVPN_CONFIG: sg-19.protonvpn.udp
   # VPN_CONFIG_SOURCE: external
   # VPN_PROVIDER_HOME: /config/openvpn/custom
-  TRANSMISSION_DOWNLOAD_DIR: /data/completed
-  TRANSMISSION_INCOMPLETE_DIR: /data/incomplete
-  TRANSMISSION_WATCH_DIR: /data/watch
+  TRANSMISSION_DOWNLOAD_DIR: /data/torrents/complete
+  TRANSMISSION_INCOMPLETE_DIR: /data/torrents/incomplete
+  TRANSMISSION_WATCH_DIR: /data/torrents/watch
+  TRANSMISSION_UMASK: "002"
   TRANSMISSION_DOWNLOAD_QUEUE_SIZE: "4"
   TZ: Asia/Singapore
   WEBPROXY_ENABLED: "false"
   CREATE_TUN_DEVICE: "true"
   HEALTH_CHECK_HOST: "google.com"
-  PUID: "1000"
+  PUID: "2000"
   PGID: "2000"
 
 ---
@@ -154,7 +110,7 @@ metadata:
     app: transmission
 spec:
   progressDeadlineSeconds: 600
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: transmission
@@ -283,7 +239,7 @@ spec:
       volumes:
         - name: transmission-data
           persistentVolumeClaim:
-            claimName: pvc-nfs-downloads
+            claimName: pvc-nfs-media
         - name: transmission-config
           persistentVolumeClaim:
             claimName: pvc-iscsi-transmission-config

@@ -180,7 +180,7 @@ metadata:
   labels:
     app: jellyfin
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: jellyfin
@@ -202,6 +202,8 @@ spec:
         runAsUser: 1031
         runAsGroup: 100
         fsGroup: 100
+        # media group on TrueNAS; grants write via the group:media ACE on home-lab/media
+        supplementalGroups: [2000]
       containers:
         - name: jellyfin
           image: "docker.io/jellyfin/jellyfin:latest"

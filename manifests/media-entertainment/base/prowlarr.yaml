@@ -71,6 +71,22 @@ spec:
       # Native sidecar: gluetun starts and connects before Prowlarr, and its
       # firewall drops non-VPN traffic (kill switch) except in-cluster/LAN ranges.
       initContainers:
+        # Same ProtonVPN OpenVPN config Transmission uses (known working server),
+        # minus the resolv-conf hook lines that need systemd.
+        - name: prepare-ovpn
+          image: "busybox:1.36"
+          command:
+            - sh
+            - -c
+            - |
+              sed -e '/update-resolv-conf/d' -e '/update-systemd-resolved/d' \
+                /secret/sg-19.protonvpn.udp.ovpn > /custom/custom.ovpn
+          volumeMounts:
+            - name: protonvpn-config
+              mountPath: /secret
+              readOnly: true
+            - name: gluetun-custom
+              mountPath: /custom
         - name: gluetun
           image: "docker.io/qmcgaw/gluetun:v3.40.0"
           restartPolicy: Always
@@ -80,11 +96,11 @@ spec:
                 - NET_ADMIN
           env:
             - name: VPN_SERVICE_PROVIDER
-              value: "protonvpn"
+              value: "custom"
             - name: VPN_TYPE
               value: "openvpn"
-            - name: SERVER_COUNTRIES
-              value: "Singapore"
+            - name: OPENVPN_CUSTOM_CONFIG
+              value: "/gluetun/custom/custom.ovpn"
             - name: OPENVPN_USER
               valueFrom:
                 secretKeyRef:
@@ -124,6 +140,9 @@ spec:
               memory: "256Mi"
               cpu: "500m"
           volumeMounts:
+            - name: gluetun-custom
+              mountPath: /gluetun/custom
+              readOnly: true
             - name: tun
               mountPath: /dev/net/tun
       containers:
@@ -179,6 +198,11 @@ spec:
           hostPath:
             path: /dev/net/tun
             type: CharDevice
+        - name: protonvpn-config
+          secret:
+            secretName: protonvpn-config
+        - name: gluetun-custom
+          emptyDir: {}
 
 ---
 kind: Service

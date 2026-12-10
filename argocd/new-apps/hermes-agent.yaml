@@ -4,6 +4,9 @@ kind: Application
 metadata:
   name: hermes-agent
   namespace: argocd
+  # Delete the app's resources when this Application is removed
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
   labels:
     storage: truenas
 spec:

@@ -67,6 +67,65 @@ spec:
       automountServiceAccountToken: true
       dnsPolicy: ClusterFirst
       enableServiceLinks: true
+      # All Prowlarr egress (indexer queries) goes through ProtonVPN.
+      # Native sidecar: gluetun starts and connects before Prowlarr, and its
+      # firewall drops non-VPN traffic (kill switch) except in-cluster/LAN ranges.
+      initContainers:
+        - name: gluetun
+          image: "docker.io/qmcgaw/gluetun:v3.40.0"
+          restartPolicy: Always
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: "protonvpn"
+            - name: VPN_TYPE
+              value: "openvpn"
+            - name: SERVER_COUNTRIES
+              value: "Singapore"
+            - name: OPENVPN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: transmission-vpn-cred
+                  key: OPENVPN_USERNAME
+            - name: OPENVPN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: transmission-vpn-cred
+                  key: OPENVPN_PASSWORD
+            # Pod, service and LAN ranges stay reachable outside the tunnel so
+            # Prowlarr can sync to Sonarr/Radarr and kubelet probes work.
+            - name: FIREWALL_OUTBOUND_SUBNETS
+              value: "10.42.0.0/16,10.43.0.0/16,10.10.30.0/24"
+            - name: FIREWALL_INPUT_PORTS
+              value: "9696"
+            # Keep CoreDNS so cluster names (sonarr, radarr) resolve.
+            - name: DNS_KEEP_NAMESERVER
+              value: "on"
+            - name: TZ
+              value: "Asia/Singapore"
+          startupProbe:
+            exec:
+              command: ["/gluetun-entrypoint", "healthcheck"]
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: ["/gluetun-entrypoint", "healthcheck"]
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          volumeMounts:
+            - name: tun
+              mountPath: /dev/net/tun
       containers:
         - name: prowlarr
           image: "lscr.io/linuxserver/prowlarr:latest"
@@ -116,6 +175,10 @@ spec:
         - name: prowlarr-config
           persistentVolumeClaim:
             claimName: pvc-iscsi-prowlarr-config
+        - name: tun
+          hostPath:
+            path: /dev/net/tun
+            type: CharDevice
 
 ---
 kind: Service
